@@ -16,6 +16,8 @@ interface AgentLoopOptions {
   onText: (token: string) => void;
   onToolCall: (tool: string, input: Record<string, unknown>) => void;
   userId: string;
+  /** Annule l'appel Anthropic en cours (timeout ou client déconnecté) */
+  signal?: AbortSignal;
 }
 
 export async function runAgenticLoop({
@@ -26,6 +28,7 @@ export async function runAgenticLoop({
   onText,
   onToolCall,
   userId,
+  signal,
 }: AgentLoopOptions): Promise<MessageParam[]> {
   const allMessages = [...messages];
   const toolDefinitions = tools.map((t) => t.definition);
@@ -33,17 +36,23 @@ export async function runAgenticLoop({
   let toolsUsed = false;
 
   while (iteration < maxIterations) {
+    // Ne démarre pas un nouvel appel facturé si la requête est déjà abandonnée
+    signal?.throwIfAborted();
     iteration++;
 
     const model = toolsUsed ? env.agentModelSynthesis : env.agentModelTools;
 
-    const stream = anthropic.messages.stream({
-      model,
-      max_tokens: env.agentMaxTokens,
-      system: systemPrompt,
-      tools: toolDefinitions as Anthropic.Tool[],
-      messages: allMessages,
-    });
+    const stream = anthropic.messages.stream(
+      {
+        model,
+        max_tokens: env.agentMaxTokens,
+        system: systemPrompt,
+        tools: toolDefinitions as Anthropic.Tool[],
+        messages: allMessages,
+      },
+      // Le signal coupe la connexion vers Anthropic : la génération s'arrête, elle n'est plus facturée
+      signal ? { signal } : {},
+    );
 
     stream.on('text', onText);
 
@@ -62,6 +71,8 @@ export async function runAgenticLoop({
       for (const block of toolUseBlocks) {
         onToolCall(block.name, block.input as Record<string, unknown>);
       }
+
+      signal?.throwIfAborted();
 
       const toolResults: ToolResultBlockParam[] = await Promise.all(
         toolUseBlocks.map(async (block) => {

@@ -30,9 +30,22 @@ export async function chatAgent(
     res.end();
   }
 
+  // Un seul signal pour tout couper : timeout, ou client qui ferme la connexion
+  const abort = new AbortController();
+
   const timer = setTimeout(() => {
     end('error', { message: "L'agent n'a pas pu répondre dans les temps. Réessaie." });
+    abort.abort(new Error('Agent timeout'));
   }, timeoutMs);
+
+  res.on('close', () => {
+    // 'close' est aussi émis après res.end() normal : on n'annule que si la réponse n'est pas terminée
+    if (!responded) {
+      responded = true;
+      clearTimeout(timer);
+      abort.abort(new Error('Client disconnected'));
+    }
+  });
 
   try {
     const [user, profile, recentSessions, existingConv] = await Promise.all([
@@ -67,6 +80,7 @@ export async function chatAgent(
       tools: getTools(),
       maxIterations: env.agentMaxIterations,
       userId,
+      signal: abort.signal,
       onText: (token) => sendSSE(res, 'token', { token }),
       onToolCall: (tool, input) => sendSSE(res, 'tool_call', { tool, input }),
     });
@@ -77,9 +91,9 @@ export async function chatAgent(
     end('done', { conversationId: savedConv.id });
   } catch (error) {
     clearTimeout(timer);
-    end('error', {
-      message: error instanceof Error ? error.message : 'Une erreur est survenue.',
-    });
+    // Ne jamais renvoyer le message brut (peut contenir des détails internes ou de l'API)
+    console.error('[agent] Erreur:', error);
+    end('error', { message: 'Une erreur est survenue. Réessaie dans un instant.' });
   }
 }
 
