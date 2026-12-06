@@ -6,6 +6,7 @@ import { env } from '@/config/env';
 import { getTools } from '@/tools/index';
 import { buildSystemPrompt } from './agent-system-prompt';
 import { runAgenticLoop } from './agent-loop';
+import { trimHistory } from './agent-history';
 import type { AgentMessage } from '@/types/agent.types';
 
 const { user: userDb, userProfile, agentConversation, session } = prisma;
@@ -66,7 +67,7 @@ export async function chatAgent(
     ]);
 
     const history: MessageParam[] = existingConv
-      ? (existingConv.messages as unknown as MessageParam[]).slice(-20)
+      ? trimHistory(existingConv.messages as unknown as MessageParam[], 20)
       : [];
 
     const allMessages: MessageParam[] = [
@@ -102,7 +103,7 @@ async function saveConversation(
   conversationId: string | undefined,
   messages: MessageParam[],
 ) {
-  const toSave = messages.slice(-40);
+  const toSave = trimHistory(messages, 40);
 
   if (conversationId) {
     return agentConversation.update({
