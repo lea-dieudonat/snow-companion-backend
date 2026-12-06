@@ -92,6 +92,8 @@ async function main() {
 
 async function seedDemoAccount(demoPassword: string) {
   const DEMO_EMAIL = 'demo@snowcompanion.app';
+  // Compte partagé (portfolio) : quota agent réduit pour limiter les coûts
+  const DEMO_AGENT_DAILY_QUOTA = 5;
 
   const hashedPassword = await bcrypt.hash(demoPassword, 10);
 
@@ -102,6 +104,7 @@ async function seedDemoAccount(demoPassword: string) {
       name: 'Léa Demo',
       favoriteStations: ['isola-2000', 'valberg', 'les-orres', 'auron'],
       level: ['intermediate', 'advanced'],
+      agentDailyQuota: DEMO_AGENT_DAILY_QUOTA,
     },
     create: {
       email: DEMO_EMAIL,
@@ -112,6 +115,7 @@ async function seedDemoAccount(demoPassword: string) {
       locationLongitude: 7.1256,
       favoriteStations: ['isola-2000', 'valberg', 'les-orres', 'auron'],
       level: ['intermediate', 'advanced'],
+      agentDailyQuota: DEMO_AGENT_DAILY_QUOTA,
     },
   });
 

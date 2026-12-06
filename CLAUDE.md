@@ -49,6 +49,8 @@ Express + TypeScript backend for a ski companion app. PostgreSQL (local) via Pri
 - **agent** — AI chat assistant (Snow Planner); streams SSE; route `POST /api/agent/chat`; protected
 
 **Agent architecture** (`src/services/`):
+- `POST /api/agent/chat` : `authenticate` → rate-limit (par minute) → `agentQuota` (quota journalier, 429 JSON avant tout flux SSE) → contrôleur. `agent-quota.service.ts` vérifie et incrémente en une instruction SQL atomique (`INSERT … ON CONFLICT DO UPDATE … WHERE requests < limit`) ; le plafond global est lu avant (peut être dépassé de quelques requêtes sous forte concurrence).
+- L'appel Anthropic est annulé (`AbortController`) au timeout et si le client se déconnecte ; le client ne reçoit jamais le message d'erreur brut.
 - `agent.service.ts` — orchestrator: loads user data, manages SSE lifecycle, persists conversation
 - `agent-system-prompt.ts` — pure function: builds the system prompt from user/profile/sessions
 - `agent-loop.ts` — agentic loop: Anthropic streaming + tool execution (max 5 iterations)
@@ -62,6 +64,7 @@ Express + TypeScript backend for a ski companion app. PostgreSQL (local) via Pri
 - `Trip` → planned trip linking a `User` to a `Station`
 - `UserProfile` → rider profile (disciplines, rideStyles, freestyleLevel, snowPreference, etc.)
 - `AgentConversation` → persisted chat history (messages as JSON, last 40 kept)
+- `AgentUsage` → compteur de requêtes agent par utilisateur et par jour UTC (quota) ; `User.agentDailyQuota` surcharge `AGENT_DAILY_QUOTA` (compte démo : 5, 0 = agent désactivé)
 
 ## Scheduled jobs (crons)
 
@@ -117,6 +120,8 @@ AGENT_MAX_TOKENS=1024
 AGENT_TIMEOUT_MS=30000
 AGENT_RATE_LIMIT_WINDOW_MS=60000
 AGENT_RATE_LIMIT_MAX=10
+AGENT_DAILY_QUOTA=20          # requêtes de chat par utilisateur et par jour UTC
+AGENT_GLOBAL_DAILY_QUOTA=200  # plafond tous utilisateurs confondus
 
 # HTTP : CORS_ORIGIN (liste séparée par des virgules, obligatoire en production, défaut dev http://localhost:3000)
 CORS_ORIGIN=http://localhost:3000

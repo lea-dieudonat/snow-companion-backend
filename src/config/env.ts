@@ -92,6 +92,9 @@ export function parseEnv(source: Source) {
     agentTimeoutMs: integer('AGENT_TIMEOUT_MS', 30000),
     agentRateLimitWindowMs: integer('AGENT_RATE_LIMIT_WINDOW_MS', 60000),
     agentRateLimitMax: integer('AGENT_RATE_LIMIT_MAX', 10),
+    // Quotas journaliers (requêtes de chat, jour UTC) : par utilisateur et tous utilisateurs confondus
+    agentDailyQuota: integer('AGENT_DAILY_QUOTA', 20),
+    agentGlobalDailyQuota: integer('AGENT_GLOBAL_DAILY_QUOTA', 200),
     authRateLimitWindowMs: integer('AUTH_RATE_LIMIT_WINDOW_MS', 15 * 60 * 1000),
     authRateLimitMax: integer('AUTH_RATE_LIMIT_MAX', 20),
     stationsRateLimitWindowMs: integer('STATIONS_RATE_LIMIT_WINDOW_MS', 60 * 1000),

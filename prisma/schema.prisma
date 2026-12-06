@@ -28,6 +28,8 @@ model User {
   level               String[]
   profile             UserProfile?
   agentConversations  AgentConversation[]
+  agentUsage          AgentUsage[]
+  agentDailyQuota     Int?      // Remplace AGENT_DAILY_QUOTA pour cet utilisateur (ex : compte démo)
 }
 
 model Session {
@@ -162,4 +164,15 @@ model AgentConversation {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+// Compteur de requêtes à l'agent : une ligne par utilisateur et par jour (UTC)
+model AgentUsage {
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day      DateTime @db.Date
+  requests Int      @default(0)
+
+  @@id([userId, day])
+  @@index([day])
 }
