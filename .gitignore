@@ -7,3 +7,6 @@ dist/
 coverage/
 /src/generated/prisma
 .neon
+
+# RAG : textes bruts collectés sur les sites des stations (propriété des sites, jamais commités)
+/knowledge/raw/

@@ -99,6 +99,12 @@ export function parseEnv(source: Source) {
     authRateLimitMax: integer('AUTH_RATE_LIMIT_MAX', 20),
     stationsRateLimitWindowMs: integer('STATIONS_RATE_LIMIT_WINDOW_MS', 60 * 1000),
     stationsRateLimitMax: integer('STATIONS_RATE_LIMIT_MAX', 120),
+
+    // RAG (base de connaissances des stations) : local uniquement, Ollama n'existe pas sur Render
+    ragEnabled: boolean('RAG_ENABLED', false),
+    ollamaUrl: optional('OLLAMA_URL', 'http://localhost:11434').replace(/\/+$/, ''),
+    ragEmbedModel: optional('RAG_EMBED_MODEL', 'bge-m3'),
+    ragExtractModel: optional('RAG_EXTRACT_MODEL', 'qwen3.5:9b'),
   };
 
   if (errors.length > 0) {
