@@ -180,6 +180,10 @@ The Snow Planner agent is a dedicated service exposed via `POST /api/agent/chat`
 
 > Note: `EventSource` is not used on the frontend — it doesn't support POST requests. The client uses native `fetch` with `ReadableStream`.
 
+## RAG (knowledge base, local only)
+
+The agent can search station sheets written from official tourism websites with a local open-source LLM (Ollama), using hybrid search (pgvector + PostgreSQL French full-text, Reciprocal Rank Fusion). Evaluated with `npm run eval:rag`. Architecture, choices and results: [`docs/agent/rag.md`](docs/agent/rag.md) (in French).
+
 ## Development
 
 ```bash

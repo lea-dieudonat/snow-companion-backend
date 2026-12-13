@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { htmlToText, rankInternalLinks, scoreLink } from '@/rag/collect';
+import { average, isRelevant, scoreQuery } from '@/rag/eval-metrics';
 import {
   isStationWidePage,
   MAX_ITEM_CHARS,
@@ -135,5 +136,43 @@ describe('fiches : fusion des faits', () => {
     ]) {
       expect(sheet).toContain(h);
     }
+  });
+});
+
+describe("métriques d'évaluation", () => {
+  const rules = [{ station: 'vars', section: 'Sans skier' }, { section: 'Chiens' }];
+
+  it('reconnaît un extrait pertinent par station + section, ou section seule', () => {
+    expect(isRelevant({ stationId: 'vars', section: 'Sans skier' }, rules)).toBe(true);
+    expect(isRelevant({ stationId: 'tignes', section: 'Chiens' }, rules)).toBe(true);
+    expect(isRelevant({ stationId: 'tignes', section: 'Sans skier' }, rules)).toBe(false);
+  });
+
+  it('calcule hit, recall plafonné à k et rang réciproque', () => {
+    const ranked = [
+      { stationId: 'tignes', section: 'Nouvel An' },
+      { stationId: 'vars', section: 'Sans skier' },
+      { stationId: 'vars', section: 'Chiens' },
+    ];
+    expect(scoreQuery(ranked, rules, 10, 5)).toEqual({
+      hit: 1,
+      recall: 2 / 5,
+      reciprocalRank: 0.5,
+    });
+    expect(scoreQuery(ranked.slice(0, 1), rules, 2, 5)).toEqual({
+      hit: 0,
+      recall: 0,
+      reciprocalRank: 0,
+    });
+    expect(
+      average([
+        { hit: 1, recall: 1, reciprocalRank: 1 },
+        { hit: 0, recall: 0, reciprocalRank: 0 },
+      ]),
+    ).toEqual({
+      hit: 0.5,
+      recall: 0.5,
+      reciprocalRank: 0.5,
+    });
   });
 });

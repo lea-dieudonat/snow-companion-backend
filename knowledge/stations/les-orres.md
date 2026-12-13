@@ -138,7 +138,6 @@ Garderie à partir de 6 mois.
 
 - en piste pour 2027
 - Du 26/12/2026 au 01/01/2027 tous les jours
-- non_precise
 - Warm up DJ
 - descente aux flambeaux ESI
 - ski show ESF

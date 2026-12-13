@@ -24,6 +24,7 @@
     "rag:sheets": "ts-node -r tsconfig-paths/register src/scripts/rag/build-station-sheets.ts",
     "rag:index": "ts-node -r tsconfig-paths/register src/scripts/rag/index-knowledge.ts",
     "rag:search": "ts-node -r tsconfig-paths/register src/scripts/rag/search-cli.ts",
+    "eval:rag": "ts-node -r tsconfig-paths/register src/scripts/rag/eval.ts",
     "postinstall": "prisma generate",
     "prepare": "husky",
     "start:prod": "prisma migrate deploy && node dist/index.js"

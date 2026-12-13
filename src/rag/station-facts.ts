@@ -170,7 +170,8 @@ export function uniq(values: string[]): string[] {
   for (const raw of values) {
     const value = raw.replace(/\s+/g, ' ').trim();
     const key = dedupeKey(value);
-    if (value && value.length <= MAX_ITEM_CHARS && !seen.has(key)) {
+    // « non_precise » recopié dans une liste par le modèle n'est pas un élément
+    if (value && value.length <= MAX_ITEM_CHARS && !seen.has(key) && key !== 'non precise') {
       seen.add(key);
       out.push(value);
     }

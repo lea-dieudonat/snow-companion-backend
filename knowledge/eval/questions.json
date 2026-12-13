@@ -1,0 +1,128 @@
+{
+  "description": "Jeu d'évaluation du RAG : pour chaque question, les extraits jugés pertinents (station + section). station absente = toutes les stations. Mélange de paraphrases (le sens compte) et de mots exacts (les termes comptent).",
+  "questions": [
+    {
+      "id": "chien",
+      "type": "paraphrase",
+      "question": "Est-ce que je peux venir avec mon chien ?",
+      "relevant": [{ "section": "Chiens" }]
+    },
+    {
+      "id": "garderie-bebe",
+      "type": "paraphrase",
+      "question": "Où faire garder un bébé de quelques mois pendant que je skie ?",
+      "relevant": [
+        { "station": "la-clusaz", "section": "Familles et enfants" },
+        { "station": "les-orres", "section": "Familles et enfants" }
+      ]
+    },
+    {
+      "id": "tout-petits",
+      "type": "mots exacts",
+      "question": "Club pour les enfants de 6 mois à 5 ans",
+      "relevant": [{ "station": "les-orres", "section": "Familles et enfants" }]
+    },
+    {
+      "id": "poussette",
+      "type": "paraphrase",
+      "question": "Des balades faciles avec un landau",
+      "relevant": [
+        { "station": "valberg", "section": "Familles et enfants" },
+        { "station": "valberg", "section": "Sans skier" }
+      ]
+    },
+    {
+      "id": "famille-plus-06",
+      "type": "mots exacts",
+      "question": "Station labellisée Famille Plus dans les Alpes-Maritimes",
+      "relevant": [
+        { "station": "isola-2000", "section": "Familles et enfants" },
+        { "station": "valberg", "section": "Familles et enfants" }
+      ]
+    },
+    {
+      "id": "atelier-enfants",
+      "type": "mots exacts",
+      "question": "Ateliers origami et bracelets brésiliens pour les enfants",
+      "relevant": [
+        { "station": "isola-2000", "section": "Familles et enfants" },
+        { "station": "isola-2000", "section": "Sans skier" }
+      ]
+    },
+    {
+      "id": "piscine-spa",
+      "type": "paraphrase",
+      "question": "Ma mère ne skie pas, elle voudrait nager et se détendre",
+      "relevant": [
+        { "station": "la-clusaz", "section": "Sans skier" },
+        { "station": "vars", "section": "Sans skier" },
+        { "station": "montgenevre", "section": "Sans skier" },
+        { "station": "risoul", "section": "Sans skier" }
+      ]
+    },
+    {
+      "id": "cinema",
+      "type": "paraphrase",
+      "question": "Que faire un jour de mauvais temps quand on ne veut pas skier ?",
+      "relevant": [{ "section": "Sans skier" }]
+    },
+    {
+      "id": "lac-gele",
+      "type": "paraphrase",
+      "question": "Une activité insolite sous la glace d'un lac",
+      "relevant": [{ "station": "tignes", "section": "Sans skier" }]
+    },
+    {
+      "id": "sortir-amis",
+      "type": "paraphrase",
+      "question": "Je pars avec des potes, on veut sortir boire un verre et danser le soir",
+      "relevant": [
+        { "station": "la-clusaz", "section": "Soirées et vie nocturne" },
+        { "station": "les-orres", "section": "Soirées et vie nocturne" },
+        { "station": "serre-chevalier", "section": "Soirées et vie nocturne" },
+        { "station": "montgenevre", "section": "Soirées et vie nocturne" },
+        { "station": "tignes", "section": "Soirées et vie nocturne" }
+      ]
+    },
+    {
+      "id": "karaoke",
+      "type": "mots exacts",
+      "question": "karaoké",
+      "relevant": [
+        { "station": "serre-chevalier", "section": "Soirées et vie nocturne" },
+        { "station": "tignes", "section": "Nouvel An" }
+      ]
+    },
+    {
+      "id": "concert-rock",
+      "type": "mots exacts",
+      "question": "concert rock et spectacle d'illusion",
+      "relevant": [{ "station": "vars", "section": "Soirées et vie nocturne" }]
+    },
+    {
+      "id": "reveillon-fete",
+      "type": "paraphrase",
+      "question": "Faire la fête pour le passage à la nouvelle année",
+      "relevant": [{ "section": "Nouvel An" }]
+    },
+    {
+      "id": "minuit-dj",
+      "type": "mots exacts",
+      "question": "Feu d'artifice à minuit puis DJ set le 31 décembre",
+      "relevant": [
+        { "station": "tignes", "section": "Nouvel An" },
+        { "station": "montgenevre", "section": "Nouvel An" }
+      ]
+    },
+    {
+      "id": "flambeaux",
+      "type": "mots exacts",
+      "question": "descente aux flambeaux pour le réveillon",
+      "relevant": [
+        { "station": "isola-2000", "section": "Nouvel An" },
+        { "station": "les-orres", "section": "Nouvel An" },
+        { "station": "montgenevre", "section": "Nouvel An" }
+      ]
+    }
+  ]
+}
