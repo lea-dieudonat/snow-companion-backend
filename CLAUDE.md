@@ -5,6 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
+# Base de données locale (PostgreSQL 16 + pgvector, port 5433)
+docker compose up -d   # démarre la base (crée aussi snow_companion_test au premier lancement)
+docker compose down    # l'arrête ; ajouter -v pour effacer les données
+
 # Development
 npm run dev          # Start dev server with hot reload (ts-node-dev)
 npm run build        # Compile TypeScript + resolve path aliases (tsc && tsc-alias)
@@ -35,7 +39,7 @@ make db-push          # Push schema changes without creating a migration
 
 ## Architecture
 
-Express + TypeScript backend for a ski companion app. PostgreSQL (local) via Prisma ORM.
+Express + TypeScript backend for a ski companion app. PostgreSQL 16 + pgvector (Docker en local, Neon en prod) via Prisma ORM. La CI utilise la même image `pgvector/pgvector:pg16`.
 
 **Request flow:** `src/index.ts` → `src/app.ts` → `src/routes/*.routes.ts` → `src/controllers/*.controller.ts` → Prisma Client (`src/config/prisma.ts`)
 
@@ -107,8 +111,8 @@ Requires a `.env` file at the project root:
 ```
 PORT=3001
 NODE_ENV=development
-DATABASE_URL="postgresql://<user>@localhost:5432/snow_companion"
-DATABASE_URL_TEST="postgresql://<user>@localhost:5432/snow_companion_test"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5433/snow_companion"        # docker compose
+DATABASE_URL_TEST="postgresql://postgres:postgres@localhost:5433/snow_companion_test"
 JWT_SECRET="your-secret"
 JWT_EXPIRES_IN="7d"
 
