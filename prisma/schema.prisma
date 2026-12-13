@@ -13,44 +13,44 @@ datasource db {
 }
 
 model User {
-  id                String    @id @default(cuid())
-  email             String    @unique
-  password          String
-  name              String?
-  locationCity      String?   // Ville de l'utilisateur
-  locationLatitude  Float?    // Latitude pour calcul distance
-  locationLongitude Float?    // Longitude pour calcul distance
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  sessions            Session[]
-  trips               Trip[]
-  favoriteStations    String[]
-  level               String[]
-  profile             UserProfile?
-  agentConversations  AgentConversation[]
-  agentUsage          AgentUsage[]
-  agentDailyQuota     Int?      // Remplace AGENT_DAILY_QUOTA pour cet utilisateur (ex : compte démo)
+  id                 String              @id @default(cuid())
+  email              String              @unique
+  password           String
+  name               String?
+  locationCity       String? // Ville de l'utilisateur
+  locationLatitude   Float? // Latitude pour calcul distance
+  locationLongitude  Float? // Longitude pour calcul distance
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  sessions           Session[]
+  trips              Trip[]
+  favoriteStations   String[]
+  level              String[]
+  profile            UserProfile?
+  agentConversations AgentConversation[]
+  agentUsage         AgentUsage[]
+  agentDailyQuota    Int? // Remplace AGENT_DAILY_QUOTA pour cet utilisateur (ex : compte démo)
 }
 
 model Session {
-  id         String   @id @default(cuid())
-  date       DateTime
-  station    String   // nom saisi par l'utilisateur, conservé même sans fiche station
-  stationId  String?  // lien optionnel vers la fiche Station (null si station inconnue)
-  stationRef Station? @relation(fields: [stationId], references: [id], onDelete: SetNull)
-  conditions String?
-  tricks     String[] // Array de tricks réussis
-  notes      String?
-  photos     String[] // URLs des photos (on stockera juste les URLs)
-  rating         Int?     // Star rating (1-5)
-  runCount       Int?
-  maxSpeed       Float?
-  totalDistance  Float?
-  verticalDrop   Int?
-  userId         String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id            String   @id @default(cuid())
+  date          DateTime
+  station       String // nom saisi par l'utilisateur, conservé même sans fiche station
+  stationId     String? // lien optionnel vers la fiche Station (null si station inconnue)
+  stationRef    Station? @relation(fields: [stationId], references: [id], onDelete: SetNull)
+  conditions    String?
+  tricks        String[] // Array de tricks réussis
+  notes         String?
+  photos        String[] // URLs des photos (on stockera juste les URLs)
+  rating        Int? // Star rating (1-5)
+  runCount      Int?
+  maxSpeed      Float?
+  totalDistance Float?
+  verticalDrop  Int?
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@index([userId])
   @@index([date])
@@ -68,33 +68,34 @@ model SkiArea {
 }
 
 model Station {
-  id                      String   @id // Ex: "val-thorens"
-  name                    String
-  region                  String
-  department              String?
-  altitudeMin             Int?     @map("altitude_min")
-  altitudeMax             Int?     @map("altitude_max")
-  latitude                Float
-  longitude               Float
-  snowCannons             Int?     @map("snow_cannons")
-  snowPark                Json?    @map("snow_park")
-  skiAreaId               String?  @map("ski_area_id")
-  skiArea                 SkiArea? @relation(fields: [skiAreaId], references: [id])
-  passes                  Json?
-  avgAccommodationPrice   Float?   @map("avg_accommodation_price")
-  website                 String?
-  description             String?
-  access                  Json?
-  season                  Json?
-  services                String[]
-  activities              String[]
-  openPisteCovered        Boolean  @default(true) @map("open_piste_covered")
-  temporarilyClosed       Boolean  @default(false) @map("temporarily_closed")
-  createdAt               DateTime @default(now())
-  updatedAt               DateTime @updatedAt
-  trips                   Trip[]
-  sessions                Session[]
-  liveData                StationLiveData?
+  id                    String           @id // Ex: "val-thorens"
+  name                  String
+  region                String
+  department            String?
+  altitudeMin           Int?             @map("altitude_min")
+  altitudeMax           Int?             @map("altitude_max")
+  latitude              Float
+  longitude             Float
+  snowCannons           Int?             @map("snow_cannons")
+  snowPark              Json?            @map("snow_park")
+  skiAreaId             String?          @map("ski_area_id")
+  skiArea               SkiArea?         @relation(fields: [skiAreaId], references: [id])
+  passes                Json?
+  avgAccommodationPrice Float?           @map("avg_accommodation_price")
+  website               String?
+  description           String?
+  access                Json?
+  season                Json?
+  services              String[]
+  activities            String[]
+  openPisteCovered      Boolean          @default(true) @map("open_piste_covered")
+  temporarilyClosed     Boolean          @default(false) @map("temporarily_closed")
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  trips                 Trip[]
+  sessions              Session[]
+  liveData              StationLiveData?
+  knowledgeChunks       KnowledgeChunk[]
 
   @@index([region])
 }
@@ -117,18 +118,18 @@ model StationLiveData {
 }
 
 model Trip {
-  id           String    @id @default(cuid())
-  name         String    // Ex: "Weekend aux 2 Alpes"
-  startDate    DateTime
-  endDate      DateTime?
-  stationId    String
-  station      Station   @relation(fields: [stationId], references: [id], onDelete: Cascade)
-  userId       String
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  notes        String?
-  status       String    @default("planned") // planned, confirmed, completed, cancelled
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id        String    @id @default(cuid())
+  name      String // Ex: "Weekend aux 2 Alpes"
+  startDate DateTime
+  endDate   DateTime?
+  stationId String
+  station   Station   @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notes     String?
+  status    String    @default("planned") // planned, confirmed, completed, cancelled
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@index([userId])
   @@index([stationId])
@@ -175,4 +176,26 @@ model AgentUsage {
 
   @@id([userId, day])
   @@index([day])
+}
+
+/// Extrait d'une fiche de la base de connaissances (RAG), avec son vecteur et son index plein texte.
+/// Remplie par `npm run rag:index` ; les index HNSW et GIN sont créés en SQL dans la migration.
+model KnowledgeChunk {
+  id         String                       @id @default(cuid())
+  stationId  String?                      @map("station_id")
+  station    Station?                     @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  sourcePath String                       @map("source_path") // ex : knowledge/stations/vars.md
+  title      String // nom de la station
+  section    String // titre de section (## ...)
+  content    String
+  sources    String[] // pages officielles d'où viennent les faits
+  embedding  Unsupported("vector(1024)")? // bge-m3
+  searchText Unsupported("tsvector")?     @map("search_text") // to_tsvector('french', ...)
+  createdAt  DateTime                     @default(now()) @map("created_at")
+
+  @@index([stationId])
+  // Créés en SQL dans la migration (HNSW vector_cosine_ops) : déclarés ici pour que Prisma ne les supprime pas
+  @@index([embedding], map: "knowledge_chunks_embedding_idx")
+  @@index([searchText], map: "knowledge_chunks_search_text_idx", type: Gin)
+  @@map("knowledge_chunks")
 }

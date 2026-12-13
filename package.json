@@ -22,6 +22,8 @@
     "migrate:regions": "ts-node -r tsconfig-paths/register src/scripts/migrate-regions.ts",
     "rag:collect": "ts-node -r tsconfig-paths/register src/scripts/rag/collect-station-pages.ts",
     "rag:sheets": "ts-node -r tsconfig-paths/register src/scripts/rag/build-station-sheets.ts",
+    "rag:index": "ts-node -r tsconfig-paths/register src/scripts/rag/index-knowledge.ts",
+    "rag:search": "ts-node -r tsconfig-paths/register src/scripts/rag/search-cli.ts",
     "postinstall": "prisma generate",
     "prepare": "husky",
     "start:prod": "prisma migrate deploy && node dist/index.js"
