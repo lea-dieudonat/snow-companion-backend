@@ -86,10 +86,13 @@ export async function chatAgent(
       onToolCall: (tool, input) => sendSSE(res, 'tool_call', { tool, input }),
     });
 
-    const savedConv = await saveConversation(userId, conversationId, finalMessages);
+    // Conversation introuvable (supprimée, ou id d'un autre compte resté dans le navigateur) :
+    // existingConv est null, on en crée une nouvelle au lieu d'échouer sur l'update
+    const savedId = await saveConversation(userId, existingConv?.id, finalMessages);
 
     clearTimeout(timer);
-    end('done', { conversationId: savedConv.id });
+    // La réponse est déjà affichée : même si la sauvegarde a échoué, on termine par 'done'
+    end('done', savedId ? { conversationId: savedId } : {});
   } catch (error) {
     clearTimeout(timer);
     // Ne jamais renvoyer le message brut (peut contenir des détails internes ou de l'API)
@@ -98,21 +101,22 @@ export async function chatAgent(
   }
 }
 
+/** Sauvegarde la conversation ; retourne son id, ou null si l'écriture a échoué. */
 async function saveConversation(
   userId: string,
   conversationId: string | undefined,
   messages: MessageParam[],
-) {
-  const toSave = trimHistory(messages, 40);
+): Promise<string | null> {
+  const data = { messages: trimHistory(messages, 40) as unknown as Prisma.InputJsonValue };
 
-  if (conversationId) {
-    return agentConversation.update({
-      where: { id: conversationId, userId },
-      data: { messages: toSave as unknown as Prisma.InputJsonValue },
-    });
+  try {
+    const saved = conversationId
+      ? await agentConversation.update({ where: { id: conversationId, userId }, data })
+      : await agentConversation.create({ data: { userId, ...data } });
+    return saved.id;
+  } catch (error) {
+    // Ne pas transformer une réponse réussie en erreur : on perd seulement l'historique
+    console.error('[agent] Sauvegarde de la conversation impossible:', error);
+    return null;
   }
-
-  return agentConversation.create({
-    data: { userId, messages: toSave as unknown as Prisma.InputJsonValue },
-  });
 }
