@@ -69,6 +69,7 @@ export function buildPageFactsPrompt(stationName: string, pageTitle: string, tex
     'Règles :',
     "- Utilise UNIQUEMENT le texte fourni. Si une information est absente, laisse la liste vide, la chaîne vide, null ou non_precise. N'invente rien.",
     '- Les chiens de traîneau (balades, baptêmes) ne disent RIEN sur les chiens de compagnie.',
+    "- chiens_acceptes concerne la STATION en général (pistes piétonnes, village, remontées). Une règle propre à un hébergement, un restaurant ou un événement (« animaux non acceptés » dans une fiche d'hôtel) ne compte pas : réponds non_precise.",
     '- chiens_acceptes : oui = chiens de compagnie admis partout ; sous_conditions = admis avec des restrictions (laisse, certains lieux seulement) ; non = interdits ; non_precise = le texte ne parle pas des chiens de compagnie.',
     '- label_famille_plus : oui seulement si le label « Famille Plus » est cité pour cette station.',
     "- garderie_age_min_mois : âge minimum d'accueil en garderie, converti en mois (ex. 18 mois, 3 ans = 36).",
@@ -91,14 +92,33 @@ const DOGS_RANK: Record<DogsVerdict, number> = {
 };
 
 /**
+ * Pages qui décrivent un établissement ou un événement précis (fiche d'hôtel, soirée...).
+ * Leur « animaux non acceptés » vaut pour ce lieu, pas pour la station : le modèle le généralise
+ * malgré la consigne, donc le code l'écarte (défense en profondeur).
+ */
+const SPECIFIC_PAGE =
+  /\/(agenda|evenements?|fete-manifestation|offres?|hebergements?|logements?|hotels?|restaurants?|commerces?)\/[^/]+/i;
+
+export function isStationWidePage(url: string): boolean {
+  try {
+    return !SPECIFIC_PAGE.test(new URL(url).pathname);
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Fusionne les faits de plusieurs pages, sans modèle (règles explicables) :
- * - chiens : le verdict le plus restrictif gagne (une page « interdit » + une page « en laisse » = prudence) ;
+ * - chiens : seules les pages générales comptent ; le verdict le plus restrictif gagne
+ *   (une page « interdit » + une page « en laisse » = prudence) ;
  * - Famille Plus : oui si au moins une page le cite ;
  * - garderie : l'âge minimum le plus bas ;
  * - listes : union sans doublons (casse ignorée).
  */
 export function mergePageFacts(pages: { url: string; facts: PageFacts }[]): StationFacts {
-  const dogs = pages.filter((p) => p.facts.chiens_acceptes !== 'non_precise');
+  const dogs = pages.filter(
+    (p) => p.facts.chiens_acceptes !== 'non_precise' && isStationWidePage(p.url),
+  );
   const verdict = dogs.reduce<DogsVerdict>(
     (acc, p) =>
       DOGS_RANK[p.facts.chiens_acceptes] > DOGS_RANK[acc] ? p.facts.chiens_acceptes : acc,

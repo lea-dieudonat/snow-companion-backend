@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { htmlToText, rankInternalLinks, scoreLink } from '@/rag/collect';
 import {
+  isStationWidePage,
   MAX_ITEM_CHARS,
   mergePageFacts,
   renderStationSheet,
@@ -79,6 +80,21 @@ describe('fiches : fusion des faits', () => {
     ]);
     expect(merged.chiens.verdict).toBe('sous_conditions');
     expect(merged.chiens.sources).toEqual(['https://s.fr/a', 'https://s.fr/b']);
+  });
+
+  it("ignore le verdict chiens d'une page d'événement ou d'hébergement", () => {
+    const merged = mergePageFacts([
+      {
+        url: 'https://station.fr/agenda/soiree-savoyarde/',
+        facts: { ...emptyFacts, chiens_acceptes: 'non', chiens_conditions: 'non' },
+      },
+      {
+        url: 'https://station.fr/fr/offres/hotel-du-col-123/',
+        facts: { ...emptyFacts, chiens_acceptes: 'non' },
+      },
+    ]);
+    expect(merged.chiens.verdict).toBe('non_precise');
+    expect(isStationWidePage('https://station.fr/infos/venir-avec-son-chien')).toBe(true);
   });
 
   it('Famille Plus si une page le cite, garderie au plus jeune âge plausible', () => {
