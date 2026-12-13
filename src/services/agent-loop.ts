@@ -20,6 +20,15 @@ interface AgentLoopOptions {
   signal?: AbortSignal;
 }
 
+/** Une ligne par appel : permet de vérifier dans les logs que le cache est bien lu. */
+function logUsage(model: string, usage: Anthropic.Usage | undefined): void {
+  if (!usage) return;
+  console.log(
+    `[agent] ${model} entrée=${usage.input_tokens} cache_lu=${usage.cache_read_input_tokens ?? 0} ` +
+      `cache_écrit=${usage.cache_creation_input_tokens ?? 0} sortie=${usage.output_tokens}`,
+  );
+}
+
 export async function runAgenticLoop({
   messages,
   systemPrompt,
@@ -46,9 +55,15 @@ export async function runAgenticLoop({
       {
         model,
         max_tokens: env.agentMaxTokens,
-        system: systemPrompt,
+        // Prompt caching. Ordre de rendu : tools -> system -> messages.
+        // Ce repère met en cache tools + system ensemble (identiques à chaque itération et
+        // entre les messages d'un même utilisateur). Minimum : 1024 tokens sur Sonnet 4.6,
+        // 4096 sur Haiku 4.5 (en dessous, rien n'est mis en cache, sans erreur).
+        system: [{ type: 'text', text: systemPrompt, cache_control: { type: 'ephemeral' } }],
         tools: toolDefinitions as Anthropic.Tool[],
         messages: allMessages,
+        // Cache automatique de la fin de conversation (le repère avance à chaque tour)
+        cache_control: { type: 'ephemeral' },
       },
       // Le signal coupe la connexion vers Anthropic : la génération s'arrête, elle n'est plus facturée
       signal ? { signal } : {},
@@ -57,6 +72,7 @@ export async function runAgenticLoop({
     stream.on('text', onText);
 
     const response = await stream.finalMessage();
+    logUsage(model, response.usage);
 
     if (response.stop_reason === 'end_turn') {
       allMessages.push({ role: 'assistant', content: response.content });

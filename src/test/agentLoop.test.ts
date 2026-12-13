@@ -88,3 +88,28 @@ describe('runAgenticLoop : annulation', () => {
     expect(streamMock.mock.calls[0]?.[1]).toEqual({});
   });
 });
+
+describe('runAgenticLoop : prompt caching', () => {
+  it('met en cache tools + système et la fin de conversation', async () => {
+    streamMock.mockImplementation(() => ({
+      on: vi.fn(),
+      finalMessage: async () => ({
+        stop_reason: 'end_turn',
+        content: [{ type: 'text', text: 'Salut' }],
+        usage: { input_tokens: 10, output_tokens: 2, cache_read_input_tokens: 2000 },
+      }),
+    }));
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await runAgenticLoop(baseOptions);
+
+    const params = streamMock.mock.calls[0]?.[0];
+    // Repère explicite sur le dernier bloc système (couvre aussi les tools, rendus avant)
+    expect(params.system).toEqual([
+      { type: 'text', text: 'test', cache_control: { type: 'ephemeral' } },
+    ]);
+    // Cache automatique pour l'historique
+    expect(params.cache_control).toEqual({ type: 'ephemeral' });
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('cache_lu=2000'));
+  });
+});

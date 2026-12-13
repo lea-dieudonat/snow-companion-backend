@@ -51,6 +51,7 @@ Express + TypeScript backend for a ski companion app. PostgreSQL (local) via Pri
 **Agent architecture** (`src/services/`):
 - `POST /api/agent/chat` : `authenticate` → rate-limit (par minute) → `agentQuota` (quota journalier, 429 JSON avant tout flux SSE) → contrôleur. `agent-quota.service.ts` vérifie et incrémente en une instruction SQL atomique (`INSERT … ON CONFLICT DO UPDATE … WHERE requests < limit`) ; le plafond global est lu avant (peut être dépassé de quelques requêtes sous forte concurrence).
 - L'appel Anthropic est annulé (`AbortController`) au timeout et si le client se déconnecte ; le client ne reçoit jamais le message d'erreur brut.
+- Prompt caching (`agent-loop.ts`) : repère sur le bloc système (couvre tools + système, ~2 100 tokens) + cache automatique de la fin de conversation. Le cache est propre à chaque modèle : il fonctionne sur Sonnet 4.6 (minimum 1024 tokens), pas sur le seul préfixe avec Haiku 4.5 (minimum 4096). Ne pas mettre de donnée variable (date, heure) dans le prompt système. Chaque appel journalise `cache_lu` / `cache_écrit`.
 - `agent.service.ts` — orchestrator: loads user data, manages SSE lifecycle, persists conversation
 - `agent-system-prompt.ts` — pure function: builds the system prompt from user/profile/sessions
 - `agent-loop.ts` — agentic loop: Anthropic streaming + tool execution (max 5 iterations)
