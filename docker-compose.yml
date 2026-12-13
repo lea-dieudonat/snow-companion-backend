@@ -1,0 +1,34 @@
+# Environnement de développement local (pas utilisé en production).
+#
+#   docker compose up -d     # démarre PostgreSQL 16 + pgvector
+#   docker compose down      # l'arrête (les données restent dans le volume)
+#   docker compose down -v   # l'arrête et efface les données
+#
+# Port 5433 sur la machine, pour cohabiter avec un éventuel PostgreSQL local sur 5432.
+# Même image que la CI (pgvector/pgvector:pg16) : extension `vector` disponible.
+# Ollama (embeddings du RAG) tourne directement sur la machine : dans Docker sous macOS,
+# il n'a pas accès au GPU.
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: snow-companion-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: snow_companion
+    ports:
+      - '${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Crée aussi la base de tests au premier démarrage
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-postgres} -d snow_companion']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

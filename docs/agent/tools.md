@@ -1,6 +1,6 @@
 # Tools — Snow Planner Agent
 
-7 tools disponibles, chacun dans `src/tools/`. Tous implémentent l'interface `AgentTool` : une `definition` (schéma Anthropic) et une fonction `execute(input, userId)`.
+7 tools disponibles (8 avec `search_knowledge_base` quand `RAG_ENABLED=true`), chacun dans `src/tools/`. Tous implémentent l'interface `AgentTool` : une `definition` (schéma Anthropic) et une fonction `execute(input, userId)`.
 
 ---
 
@@ -96,3 +96,14 @@ Classe les stations par score pondéré selon le profil rider. Inclut les donné
 | Enneigement sommet | 10 | `min(summitSnowDepthCm / 100, 1) * 10` |
 
 Si `live_data_available: false` → 0 pts live + raison "Données live non disponibles".
+
+---
+
+## search_knowledge_base (RAG, local)
+
+**Fichier :** `search-knowledge-base.tool.ts`
+**Activation :** seulement si `RAG_ENABLED=true` (Ollama requis, donc pas sur Render).
+**Déclencheur :** questions sur l'accueil des chiens, les familles et jeunes enfants, les activités sans ski, les soirées, le réveillon.
+
+Recherche hybride (vecteurs bge-m3 + plein texte français, fusion RRF) dans les fiches rédigées à partir des sites officiels. Entrée : `query` (3 à 300 caractères), `station_ids` (optionnel, 10 max), `limit` (1 à 8, défaut 5). Retourne pour chaque extrait la station, la section, le contenu et les URL sources, que l'agent doit citer. Si Ollama est arrêté, renvoie une erreur générique sans interrompre l'agent. Voir [`rag.md`](rag.md).
+

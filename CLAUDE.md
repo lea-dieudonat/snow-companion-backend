@@ -5,6 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
+# Base de données locale (PostgreSQL 16 + pgvector, port 5433)
+docker compose up -d   # démarre la base (crée aussi snow_companion_test au premier lancement)
+docker compose down    # l'arrête ; ajouter -v pour effacer les données
+
 # Development
 npm run dev          # Start dev server with hot reload (ts-node-dev)
 npm run build        # Compile TypeScript + resolve path aliases (tsc && tsc-alias)
@@ -35,7 +39,7 @@ make db-push          # Push schema changes without creating a migration
 
 ## Architecture
 
-Express + TypeScript backend for a ski companion app. PostgreSQL (local) via Prisma ORM.
+Express + TypeScript backend for a ski companion app. PostgreSQL 16 + pgvector (Docker en local, Neon en prod) via Prisma ORM. La CI utilise la même image `pgvector/pgvector:pg16`.
 
 **Request flow:** `src/index.ts` → `src/app.ts` → `src/routes/*.routes.ts` → `src/controllers/*.controller.ts` → Prisma Client (`src/config/prisma.ts`)
 
@@ -55,7 +59,7 @@ Express + TypeScript backend for a ski companion app. PostgreSQL (local) via Pri
 - `agent.service.ts` — orchestrator: loads user data, manages SSE lifecycle, persists conversation
 - `agent-system-prompt.ts` — pure function: builds the system prompt from user/profile/sessions
 - `agent-loop.ts` — agentic loop: Anthropic streaming + tool execution (max 5 iterations)
-- `src/tools/` — 7 tools: `get_weather`, `get_slope_conditions`, `get_stations`, `get_station_activities`, `get_user_sessions`, `get_user_favorites`, `compare_stations` → voir [`docs/agent/tools.md`](docs/agent/tools.md)
+- `src/tools/` — 7 tools (+ `search_knowledge_base` si `RAG_ENABLED`): `get_weather`, `get_slope_conditions`, `get_stations`, `get_station_activities`, `get_user_sessions`, `get_user_favorites`, `compare_stations` → voir [`docs/agent/tools.md`](docs/agent/tools.md)
 
 **Data models** (defined in `prisma/schema.prisma`):
 - `User` → has many `Session`, `Trip`, `AgentConversation`; has one `UserProfile`; holds `favoriteStations` as string[] of station IDs
@@ -66,6 +70,19 @@ Express + TypeScript backend for a ski companion app. PostgreSQL (local) via Pri
 - `UserProfile` → rider profile (disciplines, rideStyles, freestyleLevel, snowPreference, etc.)
 - `AgentConversation` → persisted chat history (messages as JSON, last 40 kept)
 - `AgentUsage` → compteur de requêtes agent par utilisateur et par jour UTC (quota) ; `User.agentDailyQuota` surcharge `AGENT_DAILY_QUOTA` (compte démo : 5, 0 = agent désactivé)
+
+## RAG (base de connaissances des stations)
+
+Local uniquement (`RAG_ENABLED=true`, Ollama sur la machine, `bge-m3` + `qwen3.5:9b`). Code dans `src/rag/`, scripts dans `src/scripts/rag/`, fiches dans `knowledge/stations/*.md` (commitées, à relire : `relu: true`), pages brutes dans `knowledge/raw/` (jamais commitées).
+
+```bash
+npm run rag:collect   # pages utiles des sites officiels (robots.txt respecté, 1 req/s)
+npm run rag:sheets    # fiches Markdown via le LLM local (--reuse : rendu sans relancer le modèle)
+npm run rag:index     # découpage par section ## + vecteurs bge-m3 → table knowledge_chunks
+npm run rag:search -- "question"   # compare vecteurs / plein texte / hybride
+```
+
+Recherche hybride (`src/rag/search.ts`) : top 20 cosinus (pgvector, index HNSW) + top 20 plein texte (`to_tsquery('french')`, mots reliés par OU, index GIN), fusion RRF k = 60. Tool `search_knowledge_base` enregistré seulement si `RAG_ENABLED`. Les index HNSW/GIN sont créés en SQL dans la migration et déclarés dans `schema.prisma` pour éviter que Prisma les supprime.
 
 ## Scheduled jobs (crons)
 
@@ -107,8 +124,8 @@ Requires a `.env` file at the project root:
 ```
 PORT=3001
 NODE_ENV=development
-DATABASE_URL="postgresql://<user>@localhost:5432/snow_companion"
-DATABASE_URL_TEST="postgresql://<user>@localhost:5432/snow_companion_test"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5433/snow_companion"        # docker compose
+DATABASE_URL_TEST="postgresql://postgres:postgres@localhost:5433/snow_companion_test"
 JWT_SECRET="your-secret"
 JWT_EXPIRES_IN="7d"
 

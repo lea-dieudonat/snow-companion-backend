@@ -17,17 +17,17 @@ REST API for a ski and snowboard companion app. Tracks sessions, manages trips a
 
 ## Getting Started
 
-**Prerequisites:** Node.js 18+, PostgreSQL 16 running locally.
+**Prerequisites:** Node.js 18+, Docker (PostgreSQL 16 + pgvector runs in a container).
 
 ```bash
 # 1. Install dependencies
 npm install
 
-# 2. Create .env at project root (see Environment section below)
+# 2. Create .env at project root (cp .env.example .env, then adapt)
 
-# 3. Create databases
-psql -U <user> -d postgres -c "CREATE DATABASE snow_companion;"
-psql -U <user> -d postgres -c "CREATE DATABASE snow_companion_test;"
+# 3. Start PostgreSQL 16 + pgvector on port 5433
+#    (creates snow_companion and snow_companion_test on first start)
+docker compose up -d
 
 # 4. Apply migrations + seed
 make prisma-reset
@@ -47,8 +47,8 @@ Create a `.env` file at the project root:
 ```env
 PORT=3001
 NODE_ENV=development
-DATABASE_URL="postgresql://<user>@localhost:5432/snow_companion"
-DATABASE_URL_TEST="postgresql://<user>@localhost:5432/snow_companion_test"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5433/snow_companion"
+DATABASE_URL_TEST="postgresql://postgres:postgres@localhost:5433/snow_companion_test"
 JWT_SECRET="your-secret"
 JWT_EXPIRES_IN="7d"
 
@@ -179,6 +179,10 @@ The Snow Planner agent is a dedicated service exposed via `POST /api/agent/chat`
 **SSE events:** `token` (streaming words) · `tool_call` (active tool) · `done` · `error`
 
 > Note: `EventSource` is not used on the frontend — it doesn't support POST requests. The client uses native `fetch` with `ReadableStream`.
+
+## RAG (knowledge base, local only)
+
+The agent can search station sheets written from official tourism websites with a local open-source LLM (Ollama), using hybrid search (pgvector + PostgreSQL French full-text, Reciprocal Rank Fusion). Evaluated with `npm run eval:rag`. Architecture, choices and results: [`docs/agent/rag.md`](docs/agent/rag.md) (in French).
 
 ## Development
 
